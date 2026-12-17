@@ -17,6 +17,15 @@ st.title("🎓 Student Performance Prediction")
 st.write("Predict student performance using a Decision Tree model.")
 
 
+def assign_performance_label(score):
+    if score < 30.0:
+        return "Fail"
+    elif score <= 80.0:
+        return "Needs Improvement"
+    else:
+        return "Pass"
+
+
 @st.cache_resource
 def load_or_train_model():
     model_files = ["model.pkl", "decision_tree_model.joblib", "student_model.pkl"]
@@ -24,22 +33,23 @@ def load_or_train_model():
         if os.path.exists(file_name):
             return joblib.load(file_name), None, file_name
 
-    # Fallback training data if no saved model file is present in the repo
     rng = np.random.default_rng(42)
-    n_samples = 300
+    n_samples = 600
 
-    study_hours = np.round(rng.uniform(0.5, 8.0, n_samples), 1)
-    attendance = np.round(rng.uniform(40.0, 100.0, n_samples), 1)
-    prev_score = np.round(rng.uniform(35.0, 98.0, n_samples), 1)
-    sleep_hours = np.round(rng.uniform(4.0, 9.5, n_samples), 1)
+    study_hours = np.round(rng.uniform(0.0, 10.0, n_samples), 1)
+    attendance = np.round(rng.uniform(0.0, 100.0, n_samples), 1)
+    prev_score = np.round(rng.uniform(0.0, 100.0, n_samples), 1)
+    sleep_hours = np.round(rng.uniform(0.0, 12.0, n_samples), 1)
 
+    # Composite performance score (0 to 100 scale)
     performance_score = (
-        study_hours * 6.5
-        + attendance * 0.35
-        + prev_score * 0.45
-        + sleep_hours * 2.0
+        study_hours * 2.5
+        + attendance * 0.30
+        + prev_score * 0.40
+        + sleep_hours * 1.5
     )
-    target = np.where(performance_score >= 88.0, "Pass", "Needs Improvement")
+
+    target = [assign_performance_label(s) for s in performance_score]
 
     df = pd.DataFrame({
         "Daily Study Hours": study_hours,
@@ -60,10 +70,10 @@ def load_or_train_model():
     y = df["Performance"]
 
     X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42
+        X, y, test_size=0.2, random_state=42, stratify=y
     )
 
-    clf = DecisionTreeClassifier(max_depth=4, random_state=42)
+    clf = DecisionTreeClassifier(max_depth=6, random_state=42)
     clf.fit(X_train, y_train)
 
     acc = accuracy_score(y_test, clf.predict(X_test))
@@ -116,7 +126,13 @@ if st.button("Predict Performance", type="primary"):
 
     st.divider()
     st.subheader("Prediction Result")
-    st.success(f"Predicted Student Performance: **{prediction}**")
+
+    if prediction == "Pass":
+        st.success(f"Predicted Student Performance: **{prediction}**")
+    elif prediction == "Needs Improvement":
+        st.warning(f"Predicted Student Performance: **{prediction}**")
+    else:
+        st.error(f"Predicted Student Performance: **{prediction}**")
 
     if hasattr(model, "predict_proba"):
         probs = model.predict_proba(input_data)[0]
