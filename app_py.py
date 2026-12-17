@@ -7,8 +7,6 @@ Original file is located at
     https://colab.research.google.com/drive/1tsxM2PMQpOxsRA_Z2gyGBnengq7Vki7G
 """
 
-!pip install pandas numpy scikit-learn joblib streamlit
-
 import pandas as pd
 import numpy as np
 import joblib
