@@ -11,12 +11,8 @@ Original file is located at
 # 
 # %%writefile requirements.txt
 # 
-# streamlit
-# pandas
-# scikit-learn
-# joblib
-#
 
 import os
 
 print(os.listdir("/content"))
+
